@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try CloudAdvisor AI - Live Demo</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="demo-page">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <div class="logo">
+                <a href="index.html" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+                    <span class="logo-icon">☁️</span>
+                    <span class="logo-text">CloudAdvisor AI</span>
+                </a>
+            </div>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="index.html#features">Features</a>
+                <a href="index.html#pricing">Pricing</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Demo Section -->
+    <section class="demo-section">
+        <div class="demo-background">
+            <div class="gradient-orb orb-1"></div>
+            <div class="gradient-orb orb-2"></div>
+        </div>
+        <div class="container demo-container">
+            <div class="demo-header">
+                <h1 class="demo-title">Try CloudAdvisor AI</h1>
+                <p class="demo-subtitle">
+                    Describe your project and get instant cloud recommendations
+                </p>
+                <div class="demo-tips">
+                    <div class="tip">
+                        <span class="tip-icon">💡</span>
+                        <span>Try: "I have 3 microservices with 1000 req/sec"</span>
+                    </div>
+                    <div class="tip">
+                        <span class="tip-icon">⚡</span>
+                        <span>Type "recommend" anytime to get suggestions</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Interface -->
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div class="chat-status">
+                        <span class="status-indicator"></span>
+                        <span>CloudAdvisor AI is online</span>
+                    </div>
+                    <button class="btn-reset" onclick="resetChat()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M13.65 2.35C12.2 0.9 10.21 0 8 0C3.58 0 0.01 3.58 0.01 8C0.01 12.42 3.58 16 8 16C11.73 16 14.84 13.45 15.73 10H13.65C12.83 12.33 10.61 14 8 14C4.69 14 2 11.31 2 8C2 4.69 4.69 2 8 2C9.66 2 11.14 2.69 12.22 3.78L9 7H16V0L13.65 2.35Z" fill="currentColor"/>
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+                
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot-message">
+                        <div class="message-avatar">🤖</div>
+                        <div class="message-content">
+                            <div class="message-text">
+                                Hi! I'm CloudAdvisor AI. I'll help you choose the right cloud services for your project.
+                                <br><br>
+                                Tell me about your project - what are you building? How many microservices do you have? What's your expected traffic?
+                            </div>
+                            <div class="message-time">Just now</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-container">
+                    <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <form class="chat-input-form" id="chatForm" onsubmit="sendMessage(event)">
+                        <input 
+                            type="text" 
+                            class="chat-input" 
+                            id="messageInput"
+                            placeholder="Describe your project..."
+                            autocomplete="off"
+                        />
+                        <button type="submit" class="btn-send" id="sendButton">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                <path d="M2 10L18 2L10 18L8 11L2 10Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </form>
+                    <div class="input-suggestions">
+                        <button class="suggestion-chip" onclick="useExample('I have 3 microservices handling 1000 requests per second')">
+                            Example 1: Basic Setup
+                        </button>
+                        <button class="suggestion-chip" onclick="useExample('I need to deploy a Node.js app with PostgreSQL, budget is $500/month')">
+                            Example 2: With Budget
+                        </button>
+                        <button class="suggestion-chip" onclick="useExample('recommend')">
+                            Get Recommendations
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="chat.js"></script>
+</body>
+</html>
+
