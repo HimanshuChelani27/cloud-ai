@@ -6,7 +6,7 @@ from typing import Optional, List, Literal
 class MicroserviceInfo(BaseModel):
     """Information about a microservice"""
     name: str
-    type: Literal["API", "Backend", "Frontend", "Worker", "Queue", "Other"]
+    type: Literal["API", "Backend", "Frontend", "Worker", "Queue", "ML-Pipeline", "Python-Inference", "Other"]
     tech_stack: str
     containerized: bool = True
 
@@ -26,6 +26,10 @@ class ProjectRequirements(BaseModel):
     budget_monthly_usd: Optional[int] = None
     region: Optional[str] = None
     high_availability: bool = False
+    compliance_requirements: List[str] = Field(default_factory=list)  # SOC2, HIPAA, etc.
+    has_ml_pipeline: bool = False
+    has_python_inference: bool = False
+    language_runtime: Optional[str] = None  # Python, Node.js, Java, Go, etc.
     
 
 class CloudRecommendation(BaseModel):

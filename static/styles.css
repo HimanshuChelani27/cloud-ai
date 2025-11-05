@@ -570,7 +570,9 @@ body {
 .demo-container {
     position: relative;
     z-index: 1;
-    max-width: 900px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
 }
 
 .demo-header {
@@ -611,6 +613,9 @@ body {
 
 /* Chat Container */
 .chat-container {
+    max-width: 1400px; /* Increased from default */
+    width: 100%;
+    margin: 0 auto; /* Center the container */
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--border-color);
     border-radius: 1.5rem;
@@ -670,7 +675,9 @@ body {
 }
 
 .chat-messages {
-    height: 500px;
+    height: 70vh; /* Increased from 500px to 70% of viewport height */
+    min-height: 600px; /* Minimum height */
+    max-height: 900px; /* Maximum height */
     overflow-y: auto;
     padding: 2rem;
     display: flex;
@@ -748,6 +755,179 @@ body {
     color: var(--text-tertiary);
     margin-top: 0.5rem;
     padding-left: 0.25rem;
+}
+
+/* Recommendation Container */
+.recommendation-container {
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+}
+
+.recommendation-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+}
+
+.comparison-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* Force 3 columns side by side */
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.comparison-card {
+    border: 3px solid;
+    border-radius: 1rem;
+    padding: 2rem;
+    background: rgba(255, 255, 255, 0.05);
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.comparison-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.provider-logo {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.provider-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.cost-section {
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.cost-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.cost-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.services-section,
+.strengths-section,
+.considerations-section {
+    font-size: 0.875rem;
+}
+
+.services-section strong,
+.strengths-section strong,
+.considerations-section strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+.services-section ul,
+.strengths-section ul,
+.considerations-section ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+.services-section li,
+.strengths-section li,
+.considerations-section li {
+    padding: 0.75rem 0;
+    padding-left: 1.5rem;
+    position: relative;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.services-section li:last-child,
+.strengths-section li:last-child,
+.considerations-section li:last-child {
+    border-bottom: none;
+}
+
+.services-section li:before,
+.strengths-section li:before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--success);
+    font-weight: 700;
+}
+
+.considerations-section li:before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--text-tertiary);
+    font-weight: 700;
+}
+
+.final-recommendation {
+    margin-top: 2rem;
+    padding: 2rem;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.25));
+    border: 3px solid var(--accent-primary);
+    border-radius: 1rem;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2);
+}
+
+.final-rec-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.final-rec-icon {
+    font-size: 2rem;
+}
+
+.final-rec-text {
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 1.1rem;
+    font-weight: 500;
 }
 
 .chat-input-container {
@@ -901,6 +1081,43 @@ body {
     
     .message-content {
         max-width: 90%;
+    }
+    
+    .comparison-cards {
+        grid-template-columns: 1fr; /* Stack on mobile */
+    }
+    
+    .recommendation-container {
+        padding: 1rem;
+    }
+    
+    .chat-container {
+        width: 100%;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+    
+    .demo-container {
+        padding: 0 1rem;
+    }
+    
+    .chat-messages {
+        height: 60vh;
+        min-height: 400px;
+    }
+}
+
+/* Medium screens - 2 columns */
+@media (min-width: 768px) and (max-width: 1200px) {
+    .comparison-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Large screens - 3 columns side by side */
+@media (min-width: 1200px) {
+    .comparison-cards {
+        grid-template-columns: repeat(3, 1fr);
     }
 }
 
