@@ -255,6 +255,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                 # Skip this cost if parsing fails
                                 continue
                             
+                            # Validate cost is reasonable (reject costs > $1M/month for individual services - sanity check only)
+                            # This prevents clearly hallucinated costs while allowing real enterprise pricing
+                            MAX_REASONABLE_SERVICE_COST = 1000000  # $1M/month max per service (very high limit for enterprise)
+                            if cost_value > MAX_REASONABLE_SERVICE_COST:
+                                print(f"Warning: Skipping extremely high cost ${cost_value:,.2f} for {service_type} - likely hallucination")
+                                continue
+                            
                             if cost_value > 0:
                                 if provider not in provider_data:
                                     provider_data[provider] = {
@@ -326,6 +333,14 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                         try:
                                             total_str = cost_str_raw.replace('$', '').replace(',', '').replace('~', '').strip()
                                             total_cost = float(re.sub(r'[^\d.]', '', total_str))
+                                            
+                                            # Validate total cost is reasonable (reject totals > $5M/month - sanity check only)
+                                            # High limit to allow real enterprise pricing while preventing clear hallucinations
+                                            MAX_REASONABLE_TOTAL_COST = 5000000  # $5M/month max total (very high limit for enterprise)
+                                            if total_cost > MAX_REASONABLE_TOTAL_COST:
+                                                print(f"Warning: Skipping extremely high total cost ${total_cost:,.2f} for {provider} - likely hallucination")
+                                                continue
+                                            
                                             if provider not in provider_data:
                                                 provider_data[provider] = {
                                                     'total_cost': total_cost,
@@ -368,6 +383,12 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                     if cost_num_str:
                                         cost_value = float(cost_num_str)
                             except:
+                                continue
+                            
+                            # Validate cost is reasonable (sanity check only - very high limit)
+                            MAX_REASONABLE_SERVICE_COST = 1000000  # $1M/month max per service (very high limit for enterprise)
+                            if cost_value > MAX_REASONABLE_SERVICE_COST:
+                                print(f"Warning: Skipping extremely high cost ${cost_value:,.2f} - likely hallucination")
                                 continue
                             
                             if cost_value > 0:
@@ -434,6 +455,12 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                     total_cost = float(re.sub(r'[^\d.]', '', total_str))
                                     break
                         
+                        # Validate total cost is reasonable (sanity check only - very high limit)
+                        MAX_REASONABLE_TOTAL_COST = 5000000  # $5M/month max total (very high limit for enterprise)
+                        if total_cost > MAX_REASONABLE_TOTAL_COST:
+                            print(f"Warning: Skipping extremely high total cost ${total_cost:,.2f} for {provider} - likely hallucination")
+                            total_cost = 0  # Reset to 0 so it won't be used
+                        
                         # Parse individual service costs - try to match with common service names
                         # Common patterns: Containers, Postgres, Cassandra, ML, Load Balancer
                         for i in range(1, len(parts) - 1):  # Skip first (provider) and last (total)
@@ -462,6 +489,12 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                         cost_value = float(cost_num_str)
                             except (ValueError, IndexError) as e:
                                 # Skip this cost if parsing fails
+                                continue
+                            
+                            # Validate cost is reasonable (sanity check only - very high limit)
+                            MAX_REASONABLE_SERVICE_COST = 1000000  # $1M/month max per service (very high limit for enterprise)
+                            if cost_value > MAX_REASONABLE_SERVICE_COST:
+                                print(f"Warning: Skipping extremely high cost ${cost_value:,.2f} - likely hallucination")
                                 continue
                             
                             if cost_value > 0:
@@ -525,7 +558,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                     max_cost = float(cost_values[1].replace(',', ''))
                                     total_cost = (min_cost + max_cost) / 2
                                 else:
-                                    total_cost = float(cost_values[0].replace(',', ''))
+                                            total_cost = float(cost_values[0].replace(',', ''))
+                                
+                                # Validate total cost is reasonable (sanity check only - very high limit)
+                                MAX_REASONABLE_TOTAL_COST = 5000000  # $5M/month max total (very high limit for enterprise)
+                                if total_cost > MAX_REASONABLE_TOTAL_COST:
+                                    print(f"Warning: Skipping extremely high total cost ${total_cost:,.2f} for {provider} - likely hallucination")
+                                    continue
                                 
                                 if provider not in provider_data:
                                     provider_data[provider] = {
@@ -645,6 +684,12 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                 # Only print if it looked like it might be a cost
                                 if has_dollar or has_numbers:
                                     print(f"Warning: Could not parse cost '{cost_str_raw[:50]}...' for {provider}: {e}")
+                                continue
+                            
+                            # Validate cost is reasonable
+                            MAX_REASONABLE_SERVICE_COST = 50000  # $50k/month max per service
+                            if cost_value > MAX_REASONABLE_SERVICE_COST:
+                                print(f"Warning: Skipping unreasonably high cost ${cost_value:,.2f} for {provider} - likely hallucination")
                                 continue
                             
                             if provider not in provider_data:
