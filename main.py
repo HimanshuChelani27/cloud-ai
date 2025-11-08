@@ -164,30 +164,45 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
         # Also try to find cost tables without specific headers
         if not estimated_costs_match:
             # Look for any table with AWS, Azure, GCP and cost columns
-            # Pattern: | Service Type | AWS (US/EU) | Azure (US/EU) | GCP (US/EU) |
-            cost_table_match = re.search(
-                r'\|.*?(?:AWS|Azure|GCP).*?\|.*?\|.*?\$\s*\d',
-                response_text,
-                re.IGNORECASE | re.DOTALL
-            )
-            if cost_table_match:
-                # Extract the table section - look for Service Type or Provider header
-                table_section = re.search(
-                    r'\|.*?(?:Service Type|Provider|Service).*?\|\n\|[-\s\|]+\|\n((?:\|.*?\|\n)+)',
-                    response_text,
-                    re.IGNORECASE | re.DOTALL
-                )
-                if table_section:
-                    estimated_costs_match = table_section
-                else:
-                    # Try to find table with cost columns directly
+            # Pattern: | Provider | Containers | Database | Load Balancer | Total |
+            # Try multiple patterns to catch different table formats
+            table_patterns = [
+                r'\|.*?Provider.*?\|\n\|[-\s\|]+\|\n((?:\|.*?(?:AWS|Azure|GCP).*?\|\n)+)',  # Provider header
+                r'\|.*?(?:AWS|Azure|GCP).*?\|.*?\|.*?\$\s*\d',  # Direct provider row with costs
+                r'\|.*?(?:Containers|Database|Load Balancer).*?\|\n\|[-\s\|]+\|\n((?:\|.*?(?:AWS|Azure|GCP).*?\|\n)+)',  # Service type header
+            ]
+            
+            for pattern in table_patterns:
+                cost_table_match = re.search(pattern, response_text, re.IGNORECASE | re.DOTALL)
+                if cost_table_match:
+                    # Extract the table section - look for Provider header
                     table_section = re.search(
-                        r'\|.*?(?:AWS|Azure|GCP).*?\|\n\|[-\s\|]+\|\n((?:\|.*?\$\s*\d.*?\|\n)+)',
+                        r'\|.*?(?:Provider|Service Type|Service).*?\|\n\|[-\s\|]+\|\n((?:\|.*?\|\n)+)',
                         response_text,
                         re.IGNORECASE | re.DOTALL
                     )
                     if table_section:
                         estimated_costs_match = table_section
+                        break
+                    else:
+                        # Try to find table with provider rows directly
+                        table_section = re.search(
+                            r'\|.*?(?:AWS|Azure|GCP).*?\|\n\|[-\s\|]+\|\n((?:\|.*?(?:AWS|Azure|GCP).*?\|\n)+)',
+                            response_text,
+                            re.IGNORECASE | re.DOTALL
+                        )
+                        if table_section:
+                            estimated_costs_match = table_section
+                            break
+                        # Try pattern: | Provider | ... | with provider rows after separator
+                        table_section = re.search(
+                            r'\|.*?Provider.*?\|\n\|[-\s\|]+\|\n((?:\|.*?\|\n)+)',
+                            response_text,
+                            re.IGNORECASE | re.DOTALL
+                        )
+                        if table_section:
+                            estimated_costs_match = table_section
+                            break
         
         if estimated_costs_match:
             table_rows = estimated_costs_match.group(1).strip().split('\n')
@@ -213,11 +228,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                         'container' in p.lower() or 'database' in p.lower() or 'postgres' in p.lower() or 
                         'redis' in p.lower() or 'load' in p.lower() or 'balancer' in p.lower() or 
                         'cdn' in p.lower() or 'frontend' in p.lower() or 'ml' in p.lower() or 
-                        'total' in p.lower() for p in parts[1:]
+                        'total' in p.lower() or 'source' in p.lower() for p in parts[1:]
                     ))
                 )
                 if is_header:
                     header_row = parts
+                    # Debug: print header row
+                    print(f"Found header row: {header_row}")
                     continue
                 
                 # Check if this is a data row with providers
@@ -306,13 +323,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                 
                 # Pattern 2a: | Provider | Containers | Databases | Redis | ML Services | Load Balancer | CDN | Total | 
                 # This is a table where Provider is first column, then cost columns
-                # Handle tables with 5+ columns (Provider + cost columns + Total)
-                if len(parts) >= 5 and parts[0].strip() in ['AWS', 'Azure', 'GCP']:
+                # Handle tables with 4+ columns (Provider + cost columns + Total + Source)
+                if len(parts) >= 4 and parts[0].strip() in ['AWS', 'Azure', 'GCP']:
                     provider = parts[0].replace('**', '').replace('~', '').strip()
                     
                     # Parse costs from columns - check header to understand column order
-                    # Header can have 5-8 columns (Provider + cost columns + Total)
-                    if header_row and len(header_row) >= 5:
+                    # Header can have 4-8 columns (Provider + cost columns + Total + Source)
+                    if header_row and len(header_row) >= 4:
                         # Header format: | Provider | Containers | Databases | ML Services | Load Balancer | Total |
                         # Try to map columns to service types based on header
                         cost_breakdown = {}
@@ -323,10 +340,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                             
                             header_col = header_row[col_idx].lower() if col_idx < len(header_row) else ""
                             cost_str_raw = parts[col_idx].strip()
-                            cost_str = cost_str_raw.replace('$', '').replace(',', '').replace('~', '').strip()
+                            # Remove asterisks, tildes, and other markers that indicate estimates
+                            cost_str = cost_str_raw.replace('$', '').replace(',', '').replace('~', '').replace('*', '').strip()
                             
-                            # Skip if empty or total column
-                            if not cost_str or 'total' in header_col:
+                            # Skip if empty, total column, or source column
+                            # Also skip if it's clearly an error message (not a cost)
+                            if not cost_str or 'total' in header_col or 'source' in header_col:
+                                # But still try to parse total column
                                 if 'total' in header_col and col_idx < len(parts):
                                     # This is the total column - must have $ or numeric value
                                     if '$' in cost_str_raw or re.search(r'\d+', cost_str_raw):
@@ -357,20 +377,25 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                             # Validate that this looks like a cost value, not descriptive text
                             # A cost should have $ sign OR be a number with digits
                             # Skip if it's clearly descriptive text (long sentences, no numbers, no $)
+                            # Also skip error messages like "Error retrieving cost"
                             has_dollar = '$' in cost_str_raw
                             has_numbers = bool(re.search(r'\d+', cost_str_raw))
                             is_too_long = len(cost_str_raw) > 50  # Descriptive text is usually long
                             has_common_words = any(word in cost_str_raw.lower() for word in ['best', 'good', 'slightly', 'excellent', 'strong', 'easy', 'mature', 'costly', 'efficient', 'ecosystem', 'features', 'support', 'region', 'presence'])
+                            is_error_message = any(word in cost_str_raw.lower() for word in ['error', 'unavailable', 'not available', 'failed', 'retrieving cost'])
                             
-                            # Skip if it looks like descriptive text (long, has common words, no $ or numbers)
-                            if (is_too_long and has_common_words) or (not has_dollar and not has_numbers):
+                            # Skip if it looks like descriptive text or error message (long, has common words, no $ or numbers)
+                            if is_error_message or (is_too_long and has_common_words) or (not has_dollar and not has_numbers):
                                 continue
                             
-                            # Parse cost
+                            # Parse cost - handle asterisks, ranges, and other formats
                             cost_value = 0
                             try:
-                                if '-' in cost_str:
-                                    range_parts = cost_str.split('-')
+                                # Remove any trailing asterisks or other markers
+                                cost_str_clean = cost_str.replace('*', '').strip()
+                                
+                                if '-' in cost_str_clean:
+                                    range_parts = cost_str_clean.split('-')
                                     if len(range_parts) >= 2:
                                         min_cost_str = re.sub(r'[^\d.]', '', range_parts[0].strip())
                                         max_cost_str = re.sub(r'[^\d.]', '', range_parts[1].strip())
@@ -379,10 +404,13 @@ def parse_structured_recommendations(response_text: str) -> Optional[StructuredR
                                             max_cost = float(max_cost_str)
                                             cost_value = (min_cost + max_cost) / 2
                                 else:
-                                    cost_num_str = re.sub(r'[^\d.]', '', cost_str)
+                                    # Extract numeric value, handling decimal points
+                                    cost_num_str = re.sub(r'[^\d.]', '', cost_str_clean)
                                     if cost_num_str:
                                         cost_value = float(cost_num_str)
-                            except:
+                            except Exception as e:
+                                # Debug: print what we're trying to parse
+                                print(f"Warning: Could not parse cost '{cost_str_raw}' for {header_col}: {e}")
                                 continue
                             
                             # Validate cost is reasonable (sanity check only - very high limit)
